@@ -1,0 +1,10 @@
+# 编译产物
+/gcore-ddns
+/gcore-ddns.exe
+/gcore-ddns-linux-*
+/gcore-ddns-*.exe
+
+# 运行期配置与临时文件
+/config.json
+/config.json.tmp
+*.log

@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GcoreDDNS</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiBmaWxsPSIjMTExIi8+PHRleHQgeD0iMTYiIHk9IjIzLjUiIGZvbnQtZmFtaWx5PSJ1aS1tb25vc3BhY2UsTWVubG8sQ29uc29sYXMsbW9ub3NwYWNlIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNzAwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmIj5HPC90ZXh0Pjwvc3ZnPg==">
+<style>
+  :root {
+    --ink: #111;
+    --muted: #555;
+    --line: #d4d4d4;
+    --soft: #ececec;
+    --ok: #0a7a2f;
+    --err: #c0392b;
+    --warn: #b26a00;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: #fff; -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: #fff;
+    font: 15px/1.55 var(--mono);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 30px 24px 44px; }
+
+  header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap;
+    padding-bottom: 16px; margin-bottom: 26px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+  .brand .ver { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+  nav { display: flex; gap: 22px; font-size: 16px; }
+  nav a {
+    color: var(--ink); text-decoration: underline;
+    text-underline-offset: 4px; text-decoration-thickness: 1px;
+  }
+  nav a:hover { text-decoration-thickness: 2px; }
+  nav a.active { font-weight: 700; }
+
+  section.tab { display: none; }
+  section.tab.active { display: block; }
+
+  h2 {
+    margin: 30px 0 10px; padding-bottom: 6px;
+    font-size: 13px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--muted);
+    border-bottom: 1px solid var(--soft);
+  }
+  h2:first-child { margin-top: 0; }
+  h2 .hint { margin-left: 10px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+  .hint { color: var(--muted); font-size: 13px; }
+  .note { margin: -2px 0 0 204px; color: var(--muted); font-size: 13px; }
+  .ok { color: var(--ok); }
+  .err { color: var(--err); }
+  .warn { color: var(--warn); }
+  .dim { color: var(--muted); }
+  .dot { font-size: 13px; margin-right: 2px; }
+
+  dl.kv {
+    display: grid; grid-template-columns: 150px 1fr;
+    row-gap: 8px; column-gap: 14px; margin: 0;
+  }
+  dl.kv dt { color: var(--muted); }
+  dl.kv dd { margin: 0; word-break: break-all; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th {
+    padding: 7px 12px 7px 0; text-align: left; white-space: nowrap;
+    font-weight: 700; color: var(--muted);
+    border-bottom: 1px solid #999;
+  }
+  td {
+    padding: 9px 12px 9px 0; vertical-align: middle;
+    border-bottom: 1px solid var(--soft); word-break: break-all;
+  }
+  td.ops { padding-right: 0; text-align: right; white-space: nowrap; }
+  th:last-child { padding-right: 0; }
+  table.edit input, table.edit select { padding: 6px 9px; font-size: 14px; }
+
+  .row { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .row > label { flex: 0 0 190px; color: var(--muted); font-size: 14px; }
+  .row > label.chk {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--ink); cursor: pointer;
+  }
+
+  input[type=text], input[type=password], input[type=number], select {
+    width: 100%; min-width: 0; padding: 9px 12px;
+    font: inherit; color: var(--ink); background: #fff;
+    border: 1px solid #b9b9b9; border-radius: 0;
+  }
+  select {
+    appearance: none; -webkit-appearance: none; padding-right: 32px; cursor: pointer;
+    background-image: linear-gradient(45deg, transparent 50%, #111 50%), linear-gradient(135deg, #111 50%, transparent 50%);
+    background-position: calc(100% - 17px) 55%, calc(100% - 12px) 55%;
+    background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+  }
+  input::placeholder { color: #8c8c8c; }
+  input:focus, select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: #111; }
+
+  .btn {
+    padding: 9px 26px; font: inherit; line-height: 1.3;
+    color: #fff; background: var(--ink);
+    border: 1px solid var(--ink); border-radius: 0; cursor: pointer;
+  }
+  .btn:hover { background: #2d2d2d; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+  .btn.ghost { color: var(--ink); background: #fff; }
+  .btn.ghost:hover { background: #f2f2f2; }
+  .btn.sm { padding: 4px 12px; font-size: 13px; }
+
+  .actions {
+    display: flex; align-items: center; justify-content: flex-end;
+    gap: 16px; flex-wrap: wrap; margin-top: 22px;
+  }
+  .btns { display: flex; align-items: center; gap: 10px; }
+
+  .logbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .logbox {
+    height: 430px; overflow: auto; padding: 12px 14px;
+    background: #fbfbfb; border: 1px solid #cfcfcf;
+    font-size: 13px; line-height: 1.65;
+  }
+  .logbox .ln { white-space: pre-wrap; word-break: break-all; }
+  .logbox .t { color: #888; }
+  .logbox .lv { display: inline-block; width: 46px; }
+  .ln.ERROR .lv, .ln.ERROR .msg { color: var(--err); }
+  .ln.WARN .lv { color: var(--warn); }
+  .ln.OK .lv { color: var(--ok); }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 20px 16px 36px; }
+    header { gap: 10px; margin-bottom: 20px; padding-bottom: 12px; }
+    .brand { font-size: 22px; }
+    nav { gap: 18px; font-size: 15px; }
+    nav a { padding: 4px 0; }
+
+    h2 { margin: 26px 0 8px; }
+    h2 .hint { display: block; margin: 4px 0 0; }
+
+    dl.kv { grid-template-columns: 92px 1fr; column-gap: 10px; }
+    .row { flex-wrap: wrap; gap: 6px 14px; margin-bottom: 14px; }
+    .row > label { flex-basis: 100%; }
+    .note { margin-left: 0; }
+
+    input[type=text], input[type=password], input[type=number], select { font-size: 16px; padding: 10px 12px; }
+    .btn { padding: 11px 22px; }
+    .btn.sm { padding: 8px 14px; }
+    .actions { gap: 10px; margin-top: 18px; }
+    .btns { flex-wrap: wrap; }
+
+    /* 表格改为卡片式堆叠 */
+    table.resp thead { display: none; }
+    table.resp tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--soft); }
+    table.resp td {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 4px 0; border: 0; text-align: right; word-break: break-word;
+    }
+    table.resp td::before {
+      content: attr(data-label); flex: 0 0 auto; color: var(--muted);
+      font-size: 13px; text-align: left; white-space: nowrap;
+    }
+    table.resp td:not([data-label]) { display: block; text-align: left; }
+    table.resp td:not([data-label])::before { content: none; }
+    table.resp td.ops { justify-content: flex-end; padding-top: 10px; }
+    table.edit td:first-child { padding-top: 0; }
+    table.edit td input[type=text], table.edit td select { flex: 1 1 auto; min-width: 0; }
+
+    .logbar { flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .logbox { height: 62vh; min-height: 280px; padding: 10px 12px; font-size: 12px; }
+    .logbox .lv { width: 42px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">GcoreDDNS<span class="ver" id="ver"></span></div>
+    <nav>
+      <a href="#status" data-tab="status">状态</a>
+      <a href="#config" data-tab="config">配置</a>
+      <a href="#logs" data-tab="logs">日志</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tab-status" class="tab active">
+      <dl class="kv">
+        <dt>运行状态</dt><dd id="st-run">● 加载中…</dd>
+        <dt>运行时长</dt><dd id="st-uptime">—</dd>
+        <dt>上次检查</dt><dd id="st-last">—</dd>
+        <dt>下次检查</dt><dd id="st-next">—</dd>
+        <dt>当前 IPv4</dt><dd id="st-v4">—</dd>
+        <dt>当前 IPv6</dt><dd id="st-v6">—</dd>
+      </dl>
+
+      <h2>同步状态</h2>
+      <div class="table-wrap">
+        <table class="resp">
+          <thead>
+            <tr><th>记录</th><th>上次更新</th><th>状态</th></tr>
+          </thead>
+          <tbody id="st-records"></tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <span class="btns">
+          <span class="hint" id="st-flash"></span>
+          <button type="button" class="btn ghost" id="btn-refresh">刷新</button>
+          <button type="button" class="btn" id="btn-run">立即更新</button>
+        </span>
+      </div>
+    </section>
+
+    <section id="tab-config" class="tab">
+      <form id="cfg-form" autocomplete="off">
+        <h2>Gcore DNS</h2>
+        <div class="row">
+          <label for="token">API Token</label>
+          <input type="password" id="token" placeholder="Gcore API Token" spellcheck="false">
+        </div>
+        <div class="row">
+          <label for="ttl">TTL（秒）</label>
+          <input type="number" id="ttl" min="1" max="86400" placeholder="300">
+        </div>
+        <div class="row">
+          <label for="interval">检查间隔（秒）</label>
+          <input type="number" id="interval" min="10" max="86400" placeholder="300">
+        </div>
+        <div class="row">
+          <label for="listen">监听端口</label>
+          <input type="text" id="listen" placeholder="9876" spellcheck="false">
+        </div>
+        <div class="row">
+          <label for="api_base">API 地址</label>
+          <input type="text" id="api_base" placeholder="https://api.gcore.com/dns/v2" spellcheck="false">
+        </div>
+        <p class="note">监听端口可填 9876 或 IP:端口；修改后需重启进程生效；API 地址留空使用默认值。</p>
+
+        <h2>IP 获取</h2>
+        <div class="row">
+          <label class="chk" for="v4-enabled"><input type="checkbox" id="v4-enabled"> 启用 IPv4</label>
+          <select id="v4-iface"></select>
+        </div>
+        <div class="row">
+          <label for="v4-url">IPv4 获取 URL</label>
+          <input type="text" id="v4-url" placeholder="可选；填写后优先于网卡，从返回内容提取 IPv4" spellcheck="false">
+        </div>
+        <div class="row">
+          <label class="chk" for="v6-enabled"><input type="checkbox" id="v6-enabled"> 启用 IPv6</label>
+          <select id="v6-iface"></select>
+        </div>
+        <div class="row">
+          <label for="v6-url">IPv6 获取 URL</label>
+          <input type="text" id="v6-url" placeholder="可选；填写后优先于网卡，从返回内容提取 IPv6" spellcheck="false">
+        </div>
+        <p class="note">内网环境默认读取所选网卡的地址；网卡选「自动」时取第一块有地址的可用网卡。</p>
+
+        <h2>域名记录 <span class="hint">Gcore 的 RRset 会被覆盖为单条记录</span></h2>
+        <div class="table-wrap">
+          <table class="edit resp">
+            <thead>
+              <tr><th>主域名 (zone)</th><th>主机记录 (@ 或子域名)</th><th>类型</th><th>启用</th><th></th></tr>
+            </thead>
+            <tbody id="rec-body"></tbody>
+          </table>
+        </div>
+        <p style="margin:12px 0 0"><button type="button" class="btn ghost sm" id="add-rec">＋ 添加记录</button></p>
+
+        <div class="actions">
+          <span class="hint" id="cfg-msg">保存后立即执行一次检查</span>
+          <span class="btns">
+            <button type="button" class="btn ghost" id="btn-test">测试连接</button>
+            <button type="submit" class="btn">保存</button>
+          </span>
+        </div>
+      </form>
+    </section>
+
+    <section id="tab-logs" class="tab">
+      <div class="logbar">
+        <span class="hint" id="log-hint">最近 100 条运行日志 · 非持久化存储 · 自动刷新</span>
+        <span class="btns">
+          <button type="button" class="btn ghost sm" id="btn-bottom">滚到底部</button>
+          <button type="button" class="btn ghost sm" id="btn-clear">清空</button>
+        </span>
+      </div>
+      <div class="logbox" id="logbox"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const S = { status: null, cfg: null };
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    n.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return n;
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  let data = null;
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok) throw new Error((data && data.error) || ('HTTP ' + res.status));
+  return data;
+}
+
+const pad = n => String(n).padStart(2, '0');
+function validDate(v) {
+  if (!v) return null;
+  const d = new Date(v);
+  return isNaN(d) || d.getFullYear() < 2000 ? null : d;
+}
+function fmtTime(v) {
+  const d = validDate(v);
+  if (!d) return '—';
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+function fmtClock(v) {
+  const d = validDate(v);
+  if (!d) return '--:--:--';
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+function fmtDur(ms) {
+  if (ms < 0) ms = 0;
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+  if (d) return `${d}天 ${h}小时 ${m}分`;
+  if (h) return `${h}小时 ${m}分 ${ss}秒`;
+  if (m) return `${m}分 ${ss}秒`;
+  return `${ss}秒`;
+}
+
+/* ---------- 状态 ---------- */
+
+function renderIP(node, ip, err, enabled) {
+  node.replaceChildren();
+  if (!enabled) { node.append(el('span', { class: 'dim', text: '未启用' })); return; }
+  node.append(el('span', { text: ip || '—' }));
+  if (err) node.append(el('span', { class: 'err', text: '  ' + err }));
+}
+
+function recordStatusCell(r, st) {
+  const td = el('td', { 'data-label': '状态' });
+  const famOff = (r.type === 'A' && !st.ipv4_enabled) || (r.type === 'AAAA' && !st.ipv6_enabled);
+  if (!r.enabled) td.append(el('span', { class: 'dim', text: '已停用' }));
+  else if (famOff) td.append(el('span', { class: 'dim', text: '未启用 IPv' + (r.type === 'A' ? '4' : '6') }));
+  else if (r.state.err) td.append(el('span', { class: 'err', text: '✗ 同步失败' }));
+  else if (r.synced) td.append(el('span', { class: 'ok', text: '✓ 已同步' }));
+  else if (!validDate(st.last_check)) td.append(el('span', { class: 'dim', text: '等待首次检查' }));
+  else if (r.state.ok) td.append(el('span', { class: 'warn', text: '待更新' }));
+  else td.append(el('span', { class: 'dim', text: '待更新' }));
+  return td;
+}
+
+function renderStatus(st) {
+  S.status = st;
+  $('#ver').textContent = 'v' + st.version;
+
+  $('#st-run').replaceChildren(
+    el('span', { class: 'dot ' + (st.checking ? 'warn' : 'ok'), text: '●' }),
+    st.checking ? ' 更新中…' : ' 运行中'
+  );
+  $('#st-uptime').textContent = fmtDur(Date.now() - new Date(st.start_at).getTime());
+  $('#st-last').textContent = fmtTime(st.last_check);
+  const next = validDate(st.next_check);
+  $('#st-next').textContent = next ? `${fmtTime(next)}（约 ${fmtDur(next - Date.now())} 后）` : '—';
+  renderIP($('#st-v4'), st.ipv4, st.ipv4_err, st.ipv4_enabled);
+  renderIP($('#st-v6'), st.ipv6, st.ipv6_err, st.ipv6_enabled);
+
+  const tb = $('#st-records');
+  tb.replaceChildren();
+  if (!st.records.length) {
+    tb.append(el('tr', {}, el('td', { colspan: 3, class: 'dim', text: '尚未配置域名记录，前往「配置」添加。' })));
+  }
+  for (const r of st.records) {
+    tb.append(el('tr', {},
+      el('td', { 'data-label': '记录', text: r.fqdn || '—' }),
+      el('td', { 'data-label': '上次更新', text: fmtTime(r.state.last_time) }),
+      recordStatusCell(r, st),
+    ));
+  }
+}
+
+function renderLogs(logs) {
+  const box = $('#logbox');
+  const nearBottom = !box.dataset.init || box.scrollHeight - box.scrollTop - box.clientHeight < 48;
+  const frag = document.createDocumentFragment();
+  if (!logs.length) frag.append(el('div', { class: 'ln dim', text: '暂无日志' }));
+  for (const l of logs) {
+    frag.append(el('div', { class: 'ln ' + l.level },
+      el('span', { class: 't', text: fmtClock(l.time) + ' ' }),
+      el('span', { class: 'lv', text: l.level.padEnd(5) }),
+      el('span', { class: 'msg', text: l.msg }),
+    ));
+  }
+  box.replaceChildren(frag);
+  if (nearBottom) box.scrollTop = box.scrollHeight;
+  box.dataset.init = '1';
+}
+
+let pollTimer = null;
+function pollSoon() {
+  clearTimeout(pollTimer);
+  poll();
+}
+async function poll() {
+  try {
+    const st = await api('/api/status');
+    renderStatus(st);
+    renderLogs(st.logs || []);
+  } catch (e) {
+    $('#st-run').replaceChildren(el('span', { class: 'dot err', text: '●' }), ' 无法连接服务');
+  } finally {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(poll, 2500);
+  }
+}
+
+/* ---------- 配置 ---------- */
+
+function fillIfaceSelect(sel, ifaces, fam, current) {
+  sel.replaceChildren(el('option', { value: '', text: '自动（第一块可用网卡）' }));
+  let found = current === '';
+  for (const ifc of ifaces) {
+    const addrs = fam === '4' ? ifc.ipv4 : ifc.ipv6;
+    if (ifc.name === current) found = true;
+    if (!addrs || !addrs.length) continue;
+    sel.append(el('option', { value: ifc.name, text: `${ifc.name} — ${addrs.join(', ')}` }));
+  }
+  if (!found) sel.append(el('option', { value: current, text: current + '（当前不可用）' }));
+  sel.value = current;
+}
+
+function recRow(r = {}) {
+  const zone = el('input', { type: 'text', class: 'r-zone', value: r.zone || '', placeholder: 'example.com', spellcheck: 'false' });
+  const name = el('input', { type: 'text', class: 'r-name', value: r.name || '', placeholder: '@ 或 nas', spellcheck: 'false' });
+  const type = el('select', { class: 'r-type' },
+    el('option', { value: 'A', text: 'A (IPv4)' }),
+    el('option', { value: 'AAAA', text: 'AAAA (IPv6)' }),
+  );
+  type.value = r.type || 'A';
+  const en = el('input', { type: 'checkbox', class: 'r-enabled' });
+  en.checked = r.enabled !== false;
+  const tr = el('tr', {},
+    el('td', { 'data-label': '主域名' }, zone),
+    el('td', { 'data-label': '主机记录' }, name),
+    el('td', { 'data-label': '类型' }, type),
+    el('td', { 'data-label': '启用' }, en),
+    el('td', { class: 'ops' }, el('button', { type: 'button', class: 'btn ghost sm', text: '删除', onclick: () => tr.remove() })),
+  );
+  return tr;
+}
+
+async function loadConfig() {
+  const [cfg, st] = await Promise.all([api('/api/config'), api('/api/status')]);
+  S.cfg = cfg;
+  $('#token').value = cfg.token || '';
+  $('#ttl').value = cfg.ttl || 300;
+  $('#interval').value = cfg.interval || 300;
+  $('#listen').value = (cfg.listen || ':9876').replace(/^:/, '');
+  $('#api_base').value = cfg.api_base || '';
+  $('#v4-enabled').checked = !!cfg.ipv4.enabled;
+  $('#v4-url').value = cfg.ipv4.url || '';
+  fillIfaceSelect($('#v4-iface'), st.ifaces || [], '4', cfg.ipv4.iface || '');
+  $('#v6-enabled').checked = !!cfg.ipv6.enabled;
+  $('#v6-url').value = cfg.ipv6.url || '';
+  fillIfaceSelect($('#v6-iface'), st.ifaces || [], '6', cfg.ipv6.iface || '');
+  const tb = $('#rec-body');
+  tb.replaceChildren();
+  for (const r of (cfg.records || [])) tb.append(recRow(r));
+  if (!tb.children.length) tb.append(recRow());
+}
+
+function normalizeListen(v) {
+  v = v.trim();
+  if (!v) return '';
+  return /^\d+$/.test(v) ? ':' + v : v;
+}
+
+function collectConfig() {
+  return {
+    listen: normalizeListen($('#listen').value),
+    token: $('#token').value.trim(),
+    api_base: $('#api_base').value.trim(),
+    interval: parseInt($('#interval').value, 10) || 300,
+    ttl: parseInt($('#ttl').value, 10) || 300,
+    ipv4: { enabled: $('#v4-enabled').checked, iface: $('#v4-iface').value, url: $('#v4-url').value.trim() },
+    ipv6: { enabled: $('#v6-enabled').checked, iface: $('#v6-iface').value, url: $('#v6-url').value.trim() },
+    records: $$('#rec-body tr').map(tr => ({
+      zone: $('.r-zone', tr).value.trim(),
+      name: $('.r-name', tr).value.trim(),
+      type: $('.r-type', tr).value,
+      enabled: $('.r-enabled', tr).checked,
+    })),
+  };
+}
+
+/* ---------- 事件 ---------- */
+
+function showTab(name) {
+  if (!['status', 'config', 'logs'].includes(name)) name = 'status';
+  for (const sec of $$('section.tab')) sec.classList.toggle('active', sec.id === 'tab-' + name);
+  for (const a of $$('nav a')) a.classList.toggle('active', a.dataset.tab === name);
+  if (name === 'config') {
+    loadConfig().catch(err => {
+      const msg = $('#cfg-msg');
+      msg.className = 'err';
+      msg.textContent = '加载配置失败：' + err.message;
+    });
+  }
+  if (name === 'logs') {
+    const box = $('#logbox');
+    box.scrollTop = box.scrollHeight;
+  }
+}
+
+$('#cfg-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('#cfg-msg');
+  msg.className = 'hint';
+  msg.textContent = '正在保存…';
+  try {
+    const res = await api('/api/config', { method: 'POST', body: JSON.stringify(collectConfig()) });
+    S.cfg = res.config;
+    msg.className = 'ok';
+    msg.textContent = '已保存，正在执行检查…';
+    pollSoon();
+    setTimeout(pollSoon, 900);
+  } catch (err) {
+    msg.className = 'err';
+    msg.textContent = '保存失败：' + err.message;
+  }
+});
+
+$('#btn-test').addEventListener('click', async () => {
+  const msg = $('#cfg-msg');
+  msg.className = 'hint';
+  msg.textContent = '正在测试连接…';
+  try {
+    await api('/api/test', {
+      method: 'POST',
+      body: JSON.stringify({ token: $('#token').value.trim(), api_base: $('#api_base').value.trim() }),
+    });
+    msg.className = 'ok';
+    msg.textContent = '连接成功，Token 有效';
+  } catch (err) {
+    msg.className = 'err';
+    msg.textContent = '连接失败：' + err.message;
+  }
+});
+
+$('#add-rec').addEventListener('click', () => $('#rec-body').append(recRow()));
+
+let flashTimer = null;
+$('#btn-run').addEventListener('click', async () => {
+  const btn = $('#btn-run');
+  const flash = $('#st-flash');
+  btn.disabled = true;
+  flash.className = 'hint';
+  flash.textContent = '已触发，正在检查并更新记录…';
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { flash.textContent = ''; }, 5000);
+  try {
+    await api('/api/run', { method: 'POST' });
+    pollSoon();
+    setTimeout(pollSoon, 900);
+  } catch (err) {
+    flash.className = 'err';
+    flash.textContent = '触发失败：' + err.message;
+  } finally {
+    setTimeout(() => { btn.disabled = false; }, 800);
+  }
+});
+
+$('#btn-refresh').addEventListener('click', pollSoon);
+
+$('#btn-bottom').addEventListener('click', () => {
+  const box = $('#logbox');
+  box.scrollTop = box.scrollHeight;
+});
+
+$('#btn-clear').addEventListener('click', async () => {
+  try {
+    await api('/api/logs/clear', { method: 'POST' });
+    const box = $('#logbox');
+    box.replaceChildren(el('div', { class: 'ln dim', text: '暂无日志' }));
+    pollSoon();
+  } catch (err) {
+    const hint = $('#log-hint');
+    hint.className = 'err';
+    hint.textContent = '清空失败：' + err.message;
+  }
+});
+
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+showTab(location.hash.slice(1) || 'status');
+poll();
+</script>
+</body>
+</html>
